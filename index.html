@@ -1,0 +1,40 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+  <meta name="theme-color" content="#050505"><meta name="description" content="捏一会儿：100 种 3D 脆皮捏捏，选择蜡皮、甲油皮、袋子与流心，在按压、碎壳和声音中放松。">
+  <title>捏一会儿 · Squeeze Studio</title>
+  <link rel="icon" href="./assets/icon.svg" type="image/svg+xml"><link rel="stylesheet" href="./style.css">
+</head>
+<body>
+  <header class="header"><a class="brand" href="./" aria-label="捏一会儿首页"><span class="brand-mark">◒</span><span>捏一会儿<small>SQUEEZE STUDIO</small></span></a><div class="header-actions"><button id="sound-toggle" class="quiet" aria-pressed="true" title="开启或关闭声音">声音 · 开</button><button id="help-open" class="quiet">怎么玩</button><a class="source" href="https://github.com/LingyaoWang-Chloe/squeeze-studio" target="_blank" rel="noopener">GitHub</a></div></header>
+  <main class="studio">
+    <section class="play-space" aria-label="捏捏互动区">
+      <div class="intro"><p class="eyebrow">JUST A LITTLE SOFTER.</p><h1>把压力，捏开。</h1><p class="subtitle">按住，慢慢挤。让今天松软一点。</p></div>
+      <div class="stage" id="stage"><canvas id="scene" role="img" aria-label="可以按压和拖动的三维捏捏"></canvas><div class="loading" id="loading">正在准备你的捏捏…</div><div class="stage-label"><span id="shape-category">糖果冰品</span><h2 id="shape-name">巧克力排块</h2><span id="fill-tag" class="pill">奶油流心</span></div><div id="touch-cursor" aria-hidden="true"></div><div class="stage-hint" id="stage-hint">按住物体蓄力 · 拖动揉捏 · 双指夹捏</div><div id="fallback" class="fallback" hidden><h2>暂时无法开启 3D</h2><p>请启用浏览器硬件加速，或换用支持 WebGL 2 的浏览器。</p><button id="retry" class="primary">重新尝试</button></div></div>
+      <div class="play-bottom"><div class="pressure"><span id="phase-label" aria-live="polite">完整脆壳</span><div class="pressure-track"><i id="pressure-bar"></i></div><span class="subtle" id="interaction-hint">轻按开始</span></div><div class="play-actions"><button class="primary" id="keyboard-squeeze" aria-label="按住按钮或空格键捏捏">按住捏一下 <kbd>空格</kbd></button><button class="secondary" id="reset">重新塑形 <kbd>R</kbd></button><button class="quiet" id="random">随机一只</button></div></div>
+      <div class="quick-picks" id="quick-picks" aria-label="推荐造型"></div>
+    </section>
+    <aside class="config" aria-label="捏捏配方">
+      <div class="config-heading"><div><p class="eyebrow">MAKE IT YOURS</p><h2>你的解压配方</h2></div><span class="tiny">实时可调</span></div>
+      <button class="library-open" id="library-open"><span><strong>换一只捏捏</strong><small id="library-count">100 种造型 · 30 种流心</small></span><span class="grid-symbol" aria-hidden="true">▦</span></button>
+      <fieldset><legend>脆皮材质</legend><div class="segmented"><button data-skin="wax" aria-pressed="false">蜡皮 <small>绵密碎蜡声</small></button><button data-skin="polish" aria-pressed="true">甲油皮 <small>清亮薄壳声</small></button></div></fieldset>
+      <div class="field"><label for="layers">皮层层数 <output id="layers-value">4 层</output></label><input id="layers" type="range" min="1" max="8" step="1" value="4"><div class="range-notes"><span>轻薄易碎</span><span>厚壳蓄力</span></div></div>
+      <div class="field"><label for="thickness">单层厚度</label><select id="thickness"><option value="thin">薄涂</option><option value="standard" selected>标准</option><option value="thick">厚涂</option></select></div>
+      <div class="coat-preview" aria-hidden="true" id="coat-preview"></div>
+      <div class="field"><label for="bag">袋子 / 包装</label><select id="bag"><option value="none">裸手捏 · 不装袋</option><option value="pe">PE 软袋 · 轻柔窸窣</option><option value="opp">OPP 透明袋 · 清脆摩擦</option><option value="matte">磨砂肤感袋 · 柔和沙沙</option><option value="sparkle">闪闪袋 · 细碎脆响</option></select></div>
+      <div class="field"><label for="filling">内芯</label><select id="filling"><option value="cream">奶油流心</option><option value="caramel">焦糖流心</option><option value="berry">莓果流心</option><option value="solid">软糯实心</option></select><p class="field-note" id="filling-note">破壳后挤出，松手后缓慢流淌。</p></div>
+      <div class="field" id="viscosity-field"><label for="viscosity">内馅黏稠度 <output id="viscosity-value">绵密</output></label><input id="viscosity" type="range" min="0" max="100" value="65"><div class="range-notes"><span>流动</span><span>拉丝</span></div></div>
+      <div class="config-divider"></div><div class="field"><label for="volume">音量 <output id="volume-value">55%</output></label><input id="volume" type="range" min="0" max="100" value="55"></div>
+      <label class="toggle"><span>松手后自动复原<small>关闭后保留裂纹与碎壳</small></span><input id="auto-reset" type="checkbox" role="switch"></label>
+      <label class="toggle"><span>轻微振动<small id="haptic-note">在支持的设备上启用</small></span><input id="haptic" type="checkbox" role="switch"></label>
+      <label class="toggle"><span>轻量画质<small>适合手机与较慢的设备</small></span><input id="quality" type="checkbox" role="switch"></label>
+    </aside>
+  </main>
+  <footer class="footer"><span>给自己一小会儿，不用完成任何事。</span><span>3D 形变与程序音效 · 戴耳机更沉浸</span></footer>
+  <dialog id="library"><div class="dialog-head"><div><p class="eyebrow">THE SQUISHY COLLECTION</p><h2>挑一只喜欢的。</h2></div><button class="quiet" id="library-close" aria-label="关闭造型库">关闭 ✕</button></div><div class="library-tools"><input id="search" type="search" placeholder="搜索造型，例如：猫爪、草莓…" aria-label="搜索造型"><label class="burst-filter"><input type="checkbox" id="burst-only">只看爆浆款</label></div><div class="categories" id="categories" aria-label="造型分类"></div><p class="result-count" id="result-count" aria-live="polite"></p><div class="catalog" id="catalog"></div><p class="empty" id="empty" hidden>暂时没有找到，换个名字试试。</p></dialog>
+  <dialog id="help"><div class="dialog-head"><h2>慢一点，捏一会儿。</h2><button class="quiet" id="help-close" aria-label="关闭玩法说明">关闭 ✕</button></div><div class="help-copy"><p><strong>鼠标 / 单指</strong>按住物体逐渐加力，拖动改变按压位置。松手后软芯回弹，裂纹与碎片保留。</p><p><strong>双指</strong>两指在物体上靠近，模拟夹捏。</p><p><strong>键盘</strong>按住空格捏中心，R 重新塑形。也可以操作画面下方的“按住捏一下”按钮。</p><p><strong>流心款</strong>选一只标有“爆浆”的造型，选择奶油、焦糖或莓果内芯。碎壳后继续加力，内馅会沿裂口挤出。</p><p><strong>真实感</strong>这里用 3D 形变、碎片、流体近似和程序生成的声音模拟捏捏；普通屏幕不会产生真实阻力。振动取决于浏览器和设备。</p><p><strong>配方调整</strong>改变外皮、层数、厚度或内芯会重塑当前捏捏。袋子、音量和黏稠度可即时切换。</p></div></dialog>
+  <div class="toast" id="toast" role="status" hidden></div>
+  <script type="module" src="./src/app.mjs"></script>
+</body>
+</html>
