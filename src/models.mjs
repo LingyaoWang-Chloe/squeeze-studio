@@ -1,19 +1,21 @@
 import * as T from '../vendor/three.module.min.js';
-export function roundedBox(w,h,d,r=.12,segments=7){const g=new T.BoxGeometry(w,h,d,segments,segments,segments),p=g.attributes.position,v=new T.Vector3(),q=new T.Vector3();r=Math.min(r,w/2,h/2,d/2);for(let i=0;i<p.count;i++){v.fromBufferAttribute(p,i);q.set(Math.max(-w/2+r,Math.min(w/2-r,v.x)),Math.max(-h/2+r,Math.min(h/2-r,v.y)),Math.max(-d/2+r,Math.min(d/2-r,v.z)));v.sub(q).normalize().multiplyScalar(r).add(q);p.setXYZ(i,v.x,v.y,v.z);}g.computeVertexNormals();return g;}
+import {refineSurface,berryGeometry} from './geometry.mjs';
+export function roundedBox(w,h,d,r=.12,segments=16){const g=new T.BoxGeometry(w,h,d,segments,segments,segments),p=g.attributes.position,v=new T.Vector3(),q=new T.Vector3(),normal=new T.Vector3();r=Math.min(r,w/2,h/2,d/2);for(let i=0;i<p.count;i++){v.fromBufferAttribute(p,i);q.set(Math.max(-w/2+r,Math.min(w/2-r,v.x)),Math.max(-h/2+r,Math.min(h/2-r,v.y)),Math.max(-d/2+r,Math.min(d/2-r,v.z)));normal.copy(v).sub(q).normalize();v.copy(normal).multiplyScalar(r).add(q);p.setXYZ(i,v.x,v.y,v.z);g.attributes.normal.setXYZ(i,normal.x,normal.y,normal.z);}return g;}
 export function buildModel(id,material=(color)=>new T.MeshStandardMaterial({color,roughness:.3})){const group=new T.Group();let serial=0;
   const add=(g,c,pos=[0,0,0],rot=[0,0,0],scale=[1,1,1],type='skin')=>{const m=new T.Mesh(g,material(c,type));m.position.set(...pos);m.rotation.set(...(rot.length===3?rot:[0,0,0]));m.scale.set(...scale);m.name=id+'-'+serial++;m.userData.color=c;m.userData.texture=type;group.add(m);return m;};
-  const ball=(p,s,c='#d9a660',type='skin')=>add(new T.SphereGeometry(1,32,22),c,p,[0,0,0],s,type);
+  const ball=(p,s,c='#d9a660',type='skin')=>add(new T.SphereGeometry(1,48,32),c,p,[0,0,0],s,type);
   const box=(p,s,c='#af683a',r=.1,type='skin',rot=[0,0,0])=>add(roundedBox(...s,r),c,p,rot,[1,1,1],type);
   const ring=(p,r,t,c='#c68043',rot=[Math.PI/2,0,0])=>add(new T.TorusGeometry(r,t,14,56),c,p,rot);
   const cyl=(p,rt,rb,h,c,rot=[0,0,0],type='skin')=>add(new T.CylinderGeometry(rt,rb,h,48,6),c,p,rot,[1,1,1],type);
   const line=(pts,r,c,type='skin')=>add(new T.TubeGeometry(new T.CatmullRomCurve3(pts.map(p=>new T.Vector3(...p))),Math.max(16,pts.length*6),r,10,false),c,[0,0,0],[0,0,0],[1,1,1],type);
-  const flat=(points,depth,c,bevel=.06,pos=[0,0,0],rot=[0,0,0])=>{const s=new T.Shape();points.forEach((p,i)=>i?s.lineTo(...p):s.moveTo(...p));s.closePath();return add(new T.ExtrudeGeometry(s,{depth,bevelEnabled:true,bevelSegments:3,steps:3,bevelSize:bevel,bevelThickness:bevel,curveSegments:20}),c,pos,rot);};
+  const flat=(points,depth,c,bevel=.06,pos=[0,0,0],rot=[0,0,0])=>{const s=new T.Shape();points.forEach((p,i)=>i?s.lineTo(...p):s.moveTo(...p));s.closePath();return add(new T.ExtrudeGeometry(s,{depth,bevelEnabled:true,bevelSegments:6,steps:6,bevelSize:bevel,bevelThickness:bevel,curveSegments:20}),c,pos,rot);};
   const star=(n,ro,ri,depth,c,phase=0)=>flat(Array.from({length:n*2},(_,i)=>{let a=i*Math.PI/n+Math.PI/2+phase,r=i%2?ri:ro;return[Math.cos(a)*r,Math.sin(a)*r];}),depth,c,.045,[0,.9,-depth/2]);
   const seed=(p,c='#eec88d',s=[.025,.018,.055])=>ball(p,s,c,'seed');
   const eyes=(y=.7,z=.67,space=.23,c='#201611')=>{ball([-space,y,z],[.052,.07,.038],c,'smooth');ball([space,y,z],[.052,.07,.038],c,'smooth');ball([0,y-.16,z+.04],[.075,.05,.045],'#674235','smooth');};
   const leaf=(p,s=[.18,.045,.38],rot=0)=>{const m=ball(p,s,'#527333','leaf');m.rotation.z=rot;return m;};
   const bread='#c18a49',gold='#d9a35f',cream='#f0dfb9',dark='#573020',pink='#e6a8ac',red='#b73c35';
   const bun=(p=[0,.55,0],s=[.85,.5,.65])=>ball(p,s,gold,'bread');
+  const berry=(position=[0,0,0],scale=1)=>{const {geometry,seeds}=berryGeometry();add(geometry,red,position,[0,0,0],[scale,scale,scale]);for(const p of seeds){const out=new T.Vector3(p.x,(p.y-.7)*.65,p.z).normalize();p.addScaledVector(out,-.012).multiplyScalar(scale).add(new T.Vector3(...position));const m=seed(p.toArray(),'#b78c4a',[.012*scale,.024*scale,.009*scale]);m.quaternion.setFromUnitVectors(new T.Vector3(0,0,1),out);}for(let i=0;i<5;i++){const a=i*1.256,m=leaf([position[0]+Math.cos(a)*.1*scale,position[1]+1.45*scale,position[2]+Math.sin(a)*.1*scale],[.12*scale,.024*scale,.3*scale],.15);m.rotation.y=a;}};
   switch(id){
   case 'croissant':for(let i=0;i<9;i++){const a=(i-4)*.21,m=ball([Math.sin(a)*1.14,.35+Math.cos(a)*.13,(1-Math.cos(a))*1.1],[.14+Math.cos(a*1.5)*.13,.14+Math.cos(a*1.4)*.18,.29],i%2?bread:gold,'bread');m.rotation.z=-a;}break;
   case 'toast':box([0,.6,0],[1.3,1.05,.65],bread,.1,'bread');box([0,.6,.35],[1.13,.89,.08],cream,.1,'bread');ball([-.32,1.1,0],[.38,.26,.34],bread,'bread');ball([.32,1.1,0],[.38,.26,.34],bread,'bread');break;
@@ -26,7 +28,12 @@ export function buildModel(id,material=(color)=>new T.MeshStandardMaterial({colo
   case 'roll':cyl([0,.48,0],.48,.48,1.25,bread,[0,0,Math.PI/2],'bread');line(Array.from({length:70},(_,i)=>{const a=i*.19,r=.045+i*.0055;return[.635,.48+Math.cos(a)*r,Math.sin(a)*r];}),.055,cream);break;
   case 'pretzel':line(Array.from({length:100},(_,i)=>{const t=i/99*Math.PI*2;return[Math.sin(t)*(.8+.18*Math.cos(3*t)),.22+.08*Math.sin(3*t),Math.cos(t)*.58];}),.12,bread);line([[-.6,.24,.2],[.2,.34,-.45],[.5,.28,.4]],.12,bread);line([[.6,.24,.2],[-.2,.39,-.45],[-.5,.28,.4]],.12,bread);break;
   case 'pudding':cyl([0,.54,0],.55,.78,.9,'#e3b963');cyl([0,1.002,0],.565,.55,.065,'#924b24');line([[.45,.99,.2],[.48,.88,.25],[.5,.72,.29]],.045,'#9c5025');break;
-  case 'cake':flat([[-.75,-.55],[.75,-.55],[.1,.65]],.65,cream,.045,[0,.72,0],[Math.PI/2,0,0]);flat([[-.75,-.55],[.75,-.55],[.1,.65]],.08,pink,.045,[0,.83,0],[Math.PI/2,0,0]);ball([0,.99,0],[.18,.23,.16],red);leaf([0,1.22,0],[.14,.03,.12]);break;
+  case 'cake':{
+    const outline=[[-.79,-.58],[.79,-.58],[.02,.88]],layers=[{top:.35,depth:.24,color:'#e1c593',texture:'bread'},{top:.39,depth:.035,color:'#a55360',texture:'cream'},{top:.49,depth:.1,color:'#ead9b8',texture:'cream'},{top:.76,depth:.27,color:'#e7cda4',texture:'bread'},{top:.82,depth:.065,color:'#d49c9e',texture:'cream'}];
+    for(const l of layers){const m=flat(outline,l.depth,l.color,.018,[0,l.top,0],[Math.PI/2,0,0]);m.material=material(l.color,l.texture);m.userData.texture=l.texture;}
+    berry([-.07,.825,-.12],.34);
+    for(const x of[-.43,.38])line(Array.from({length:58},(_,i)=>{const a=i*.33,r=.12*(1-i/62);return[x+Math.cos(a)*r,.845+i*.0022,-.35+Math.sin(a)*r];}),.037,'#efdfc3','cream');
+    break;}
   case 'swissroll':cyl([0,.58,0],.56,.56,1.1,gold,[Math.PI/2,0,0],'bread');line(Array.from({length:90},(_,i)=>{let a=i*.18,r=.03+i*.005;return[Math.cos(a)*r,.58+Math.sin(a)*r,.565];}),.043,cream);break;
   case 'macaron':ball([0,.3,0],[.71,.22,.71],'#d69ba6');cyl([0,.48,0],.67,.67,.14,cream);ball([0,.66,0],[.71,.22,.71],'#d69ba6');for(let i=0;i<36;i++){let a=i/36*Math.PI*2;ball([Math.cos(a)*.66,.39,Math.sin(a)*.66],[.052,.045,.052],'#d49aa3');}break;
   case 'puff':bun([0,.47,0],[.68,.46,.64]);for(let i=0;i<7;i++){let a=i/7*6.28;ball([Math.cos(a)*.42,.76,Math.sin(a)*.42],[.25,.17,.25],bread,'bread');}ball([0,.89,0],[.22,.12,.22],gold,'bread');break;
@@ -45,7 +52,7 @@ export function buildModel(id,material=(color)=>new T.MeshStandardMaterial({colo
   case 'cookie':cyl([0,.2,0],.68,.68,.22,dark);cyl([0,.36,0],.63,.63,.14,cream);cyl([0,.51,0],.68,.68,.18,dark);for(let i=0;i<16;i++){let a=i*.392;ball([Math.cos(a)*.49,.615,Math.sin(a)*.49],[.055,.018,.055],'#744f37');}break;
   case 'twist':for(let j=0;j<3;j++)line(Array.from({length:60},(_,i)=>{let a=i*.22+j*2.094;return[(i-30)*.03,.28+Math.sin(a)*.14,Math.cos(a)*.14];}),.12,[cream,pink,'#b5c2d4'][j]);break;
   case 'gummy':ball([0,.6,0],[.43,.5,.27],'#cf7b35');ball([0,1.19,0],[.39,.37,.25],'#db8c43');for(const x of[-1,1]){ball([x*.3,1.49,0],[.16,.17,.16],'#db8c43');ball([x*.42,.75,0],[.19,.26,.18],'#db8c43');ball([x*.25,.18,.03],[.2,.2,.23],'#db8c43');}eyes(1.24,.24,.13);break;
-  case 'strawberry':{const g=new T.SphereGeometry(1,44,32);const p=g.attributes.position;for(let i=0;i<p.count;i++){const y=p.getY(i),k=.72+.25*y;p.setXYZ(i,p.getX(i)*k,(y+1)*.72,p.getZ(i)*k);}g.computeVertexNormals();add(g,red);for(let i=0;i<85;i++){const y=-.85+1.7*i/85,a=i*2.399,r=Math.sqrt(1-y*y)*(.72+.25*y);seed([Math.cos(a)*r*1.008,(y+1)*.72,Math.sin(a)*r*1.008],'#e2b46b',[.021,.034,.021]);}for(let i=0;i<5;i++){let a=i*1.256;leaf([Math.cos(a)*.15,1.42,Math.sin(a)*.15],[.16,.035,.34],.1).rotation.y=a;}break;}
+  case 'strawberry':berry();break;
   case 'peach':ball([-.22,.64,0],[.57,.62,.61],'#e7b393');ball([.22,.64,0],[.57,.62,.61],'#df9291');leaf([.2,1.27,0]);break;
   case 'orange':ball([0,.66,0],[.69,.63,.69],'#e39a35','grain');cyl([0,1.28,0],.08,.09,.06,'#5a6631');leaf([.2,1.3,0],[.15,.04,.32],-.3);break;
   case 'banana':line(Array.from({length:30},(_,i)=>{const a=i/29*2.4-.9;return[Math.sin(a)*.86,.48-Math.cos(a)*.27,0];}),.2,'#e9c45b');ball([-.7,.31,0],[.12,.12,.12],'#756340');break;
@@ -119,6 +126,6 @@ export function buildModel(id,material=(color)=>new T.MeshStandardMaterial({colo
   }
   // Bake part transforms once. All vertices share object space for continuous deformation.
   group.updateMatrixWorld(true);const bounds=new T.Box3().setFromObject(group),center=bounds.getCenter(new T.Vector3()),size=bounds.getSize(new T.Vector3()),scale=2.65/Math.max(size.x,size.y,size.z),flatGroup=new T.Group();
-  for(const m of group.children){const g=m.geometry.clone().applyMatrix4(m.matrixWorld);g.translate(-center.x,-bounds.min.y,-center.z);g.scale(scale,scale,scale);g.translate(0,.18,0);g.computeBoundingBox();g.computeBoundingSphere();const mesh=new T.Mesh(g,m.material);mesh.name=m.name;mesh.userData={...m.userData};mesh.castShadow=true;mesh.receiveShadow=true;flatGroup.add(mesh);m.geometry.dispose();}
+  for(const m of group.children){const g=(['cake','chocolate','pudding','watermelon','onigiri','pizza','sandwich'].includes(id)?refineSurface(m.geometry,.13):m.geometry.clone()).applyMatrix4(m.matrixWorld);g.translate(-center.x,-bounds.min.y,-center.z);g.scale(scale,scale,scale);g.translate(0,.18,0);const p=g.attributes.position,n=g.attributes.normal,amplitude=m.userData.texture==='bread'?.005:m.userData.texture==='grain'?.0035:.0015;for(let i=0;i<p.count;i++){const x=p.getX(i),y=p.getY(i),z=p.getZ(i),noise=(Math.sin(x*29+Math.sin(y*13))*Math.sin(y*31+z*7)+.4*Math.sin(z*63-x*17))*amplitude;p.setXYZ(i,x+n.getX(i)*noise,y+n.getY(i)*noise,z+n.getZ(i)*noise);}g.computeBoundingBox();g.computeBoundingSphere();const mesh=new T.Mesh(g,m.material);mesh.name=m.name;mesh.userData={...m.userData};mesh.castShadow=true;mesh.receiveShadow=true;flatGroup.add(mesh);m.geometry.dispose();}
   flatGroup.userData.key=id;flatGroup.userData.bounds=new T.Box3().setFromObject(flatGroup);return flatGroup;
 }
